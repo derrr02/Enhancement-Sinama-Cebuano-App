@@ -1,14 +1,11 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
 
 class HelpScreen extends StatelessWidget {
   const HelpScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Palette
-    const mustard = Color(0xFFE2A24C);
-    const tealDark = Color(0xFF0F7F7A);
-
     return Scaffold(
       body: Column(
         children: [
@@ -16,7 +13,7 @@ class HelpScreen extends StatelessWidget {
           Container(
             height: 200,
             decoration: const BoxDecoration(
-              color: mustard,
+              color: AppColors.primaryForestGreen,
               borderRadius: BorderRadius.only(
                 bottomLeft: Radius.circular(32),
                 bottomRight: Radius.circular(32),
@@ -25,7 +22,10 @@ class HelpScreen extends StatelessWidget {
             child: SafeArea(
               bottom: false,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
@@ -33,7 +33,11 @@ class HelpScreen extends StatelessWidget {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         IconButton(
-                          icon: const Icon(Icons.chevron_left, color: Colors.white, size: 36),
+                          icon: const Icon(
+                            Icons.chevron_left,
+                            color: Colors.white,
+                            size: 36,
+                          ),
                           onPressed: () {
                             Navigator.pop(context);
                           },
@@ -63,7 +67,10 @@ class HelpScreen extends StatelessWidget {
                                   'assets/images/logo.png',
                                   fit: BoxFit.cover,
                                   errorBuilder: (context, error, stackTrace) {
-                                    return const SizedBox(width: 55, height: 55);
+                                    return const SizedBox(
+                                      width: 55,
+                                      height: 55,
+                                    );
                                   },
                                 ),
                               ),
@@ -75,7 +82,7 @@ class HelpScreen extends StatelessWidget {
                           child: Text(
                             'HELP',
                             style: TextStyle(
-                              color: tealDark,
+                              color: AppColors.primaryForestGreen,
                               fontWeight: FontWeight.w900,
                               fontSize: 40,
                               letterSpacing: 1.5,
@@ -102,7 +109,11 @@ class HelpScreen extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: const [
-                      Icon(Icons.chevron_right, size: 24, color: tealDark),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 24,
+                        color: AppColors.primaryForestGreen,
+                      ),
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -119,7 +130,11 @@ class HelpScreen extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: const [
-                      Icon(Icons.chevron_right, size: 24, color: tealDark),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 24,
+                        color: AppColors.primaryForestGreen,
+                      ),
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -136,7 +151,11 @@ class HelpScreen extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: const [
-                      Icon(Icons.chevron_right, size: 24, color: tealDark),
+                      Icon(
+                        Icons.chevron_right,
+                        size: 24,
+                        color: AppColors.primaryForestGreen,
+                      ),
                       SizedBox(width: 12),
                       Expanded(
                         child: Text(
@@ -158,7 +177,7 @@ class HelpScreen extends StatelessWidget {
           Container(
             height: 64,
             decoration: const BoxDecoration(
-              color: mustard,
+              color: AppColors.primaryForestGreen,
             ),
           ),
         ],
@@ -166,4 +185,3 @@ class HelpScreen extends StatelessWidget {
     );
   }
 }
-
