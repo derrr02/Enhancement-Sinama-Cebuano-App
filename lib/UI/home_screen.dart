@@ -22,7 +22,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       key: _scaffoldKey,
-      drawer: AppDrawer(scaffoldKey: _scaffoldKey),
+      endDrawer: AppDrawer(scaffoldKey: _scaffoldKey),
       appBar: _buildModernAppBar(),
       body: _buildMainContent(),
       bottomNavigationBar: _buildModernBottomNavBar(),
@@ -34,86 +34,86 @@ class _HomeScreenState extends State<HomeScreen> {
     return AppBar(
       elevation: 4,
       backgroundColor: AppColors.primaryForestGreen,
-      leading: Builder(
-        builder: (BuildContext context) {
-          return IconButton(
-            icon: const Icon(Icons.menu, color: AppColors.white, size: 26),
-            onPressed: () {
-              Scaffold.of(context).openDrawer();
-            },
-            tooltip: 'Menu',
-          );
-        },
-      ),
-      actions: [],
-      title: Center(
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Logo
-            Container(
-              width: 48,
-              height: 48,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppColors.white.withOpacity(0.95),
-              ),
-              child: ClipOval(
-                child: Image.asset(
-                  'assets/images/logo.png',
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) {
-                    return Container(
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: AppColors.secondarySageGreen,
-                      ),
-                      child: const Center(
-                        child: Text(
-                          'S',
-                          style: TextStyle(
-                            color: AppColors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 24,
-                          ),
+      actions: [
+        Builder(
+          builder: (BuildContext context) {
+            return IconButton(
+              icon: const Icon(Icons.menu, color: AppColors.white, size: 26),
+              onPressed: () {
+                Scaffold.of(context).openEndDrawer();
+              },
+              tooltip: 'Menu',
+            );
+          },
+        ),
+      ],
+      titleSpacing: 0,
+      title: Row(
+        mainAxisAlignment: MainAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Logo
+          Container(
+            width: 48,
+            height: 48,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: AppColors.white.withOpacity(0.95),
+            ),
+            child: ClipOval(
+              child: Image.asset(
+                'assets/images/logo.png',
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) {
+                  return Container(
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.secondarySageGreen,
+                    ),
+                    child: const Center(
+                      child: Text(
+                        'S',
+                        style: TextStyle(
+                          color: AppColors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 24,
                         ),
                       ),
-                    );
-                  },
-                ),
+                    ),
+                  );
+                },
               ),
             ),
-            const SizedBox(width: 12),
-            // App Name
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                const Text(
-                  'SINAMA',
-                  style: TextStyle(
-                    color: AppColors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    letterSpacing: 0.8,
-                  ),
+          ),
+          const SizedBox(width: 12),
+          // App Name
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Text(
+                'SINAMA',
+                style: TextStyle(
+                  color: AppColors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 0.8,
                 ),
-                Text(
-                  'Translator App',
-                  style: TextStyle(
-                    color: AppColors.white.withOpacity(0.9),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w500,
-                    letterSpacing: 0.3,
-                  ),
+              ),
+              Text(
+                'Translator App',
+                style: TextStyle(
+                  color: AppColors.white.withOpacity(0.9),
+                  fontSize: 11,
+                  fontWeight: FontWeight.w500,
+                  letterSpacing: 0.3,
                 ),
-              ],
-            ),
-          ],
-        ),
+              ),
+            ],
+          ),
+        ],
       ),
-      centerTitle: true,
+      centerTitle: false,
     );
   }
 
@@ -529,7 +529,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                           SizedBox(height: 8),
                           Text(
-                            '> Roque Adolfo\n> Angel Rose Orbolo\n> Lynle Cadenao\n> Jesse Caipara\n> Joseff Mar Luis Gumabon\n> John Rey Gamil\n> Arfe Grace Rosales\n> Ghea Rosales\n> Laurine Selocelo\n> John Kyle Tajon',
+                            '> Phil Lord Aaron T. Lustre\n> Gilmar Dhen Suarez\n> Shiloh Nureign C. Aparicio\n> Khyzl Maye O. Suguipit\n> Villy H. Guadalquiver\n> Kyle Justine AJ P. Infiesto\n> Joshua Dave D. Rasonabe\n> Mar Francis Otara\n> Lance Andrie Ligaya\n> Mary Cris Muga\n> Joyce Picot\n> Roque Adolfo\n> Angel Rose Bitasolo\n> Lynie Caderao\n> Jessa Caipang\n> Joseff Mari Luis Cunanan\n> John Rey Gamil\n> Alfe Grace Rosales\n> Ghea Rosales\n> Justine Salcedo\n> John Kyle Tulop',
                             style: TextStyle(
                               fontSize: 13,
                               color: AppColors.textCharcoalGray,

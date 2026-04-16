@@ -1,0 +1,408 @@
+[
+  {
+    "row": 35,
+    "sinama": "aho' du'.",
+    "cebuano": "ok ra",
+    "tagalog": "ayos lang",
+    "english": "it’s okay"
+  },
+  {
+    "row": 44,
+    "sinama": "aku si ...",
+    "cebuano": "ako si",
+    "tagalog": "ako ay",
+    "english": "I am"
+  },
+  {
+    "row": 48,
+    "sinama": "alam dokohe",
+    "cebuano": "wala ra na",
+    "tagalog": "wala 'yan",
+    "english": "never mind"
+  },
+  {
+    "row": 58,
+    "sinama": "alimbit",
+    "cebuano": "gimingaw",
+    "tagalog": "na-miss",
+    "english": "missed"
+  },
+  {
+    "row": 73,
+    "sinama": "amannal na Tuhan",
+    "cebuano": "pagtuo",
+    "tagalog": "paniniwala sa diyos",
+    "english": "belief in God"
+  },
+  {
+    "row": 83,
+    "sinama": "anabang",
+    "cebuano": "tabang",
+    "tagalog": "tumulong",
+    "english": "to help"
+  },
+  {
+    "row": 93,
+    "sinama": "anga'",
+    "cebuano": "mopupo",
+    "tagalog": "kolektahin",
+    "english": "gather"
+  },
+  {
+    "row": 96,
+    "sinama": "angahaka",
+    "cebuano": "mosugilon",
+    "tagalog": "magsabi",
+    "english": "tell"
+  },
+  {
+    "row": 123,
+    "sinama": "apasu' tuongan",
+    "cebuano": "init kaayo",
+    "tagalog": "napaka-init",
+    "english": "very hot"
+  },
+  {
+    "row": 134,
+    "sinama": "asaki",
+    "cebuano": "masakit",
+    "tagalog": "karamdaman",
+    "english": "illness"
+  },
+  {
+    "row": 139,
+    "sinama": "asung-ngot",
+    "cebuano": "samok",
+    "tagalog": "gulo",
+    "english": "bother"
+  },
+  {
+    "row": 168,
+    "sinama": "bagaang",
+    "cebuano": "lagos",
+    "tagalog": "gilagid",
+    "english": "gums"
+  },
+  {
+    "row": 170,
+    "sinama": "bagay-bagay",
+    "cebuano": "amigo",
+    "tagalog": "ituring na kaibigan",
+    "english": "befriend"
+  },
+  {
+    "row": 173,
+    "sinama": "bahagi buk",
+    "cebuano": "parte sa libro",
+    "tagalog": "bahagi ng libro",
+    "english": "book part"
+  },
+  {
+    "row": 174,
+    "sinama": "bahau",
+    "cebuano": "bag-o",
+    "tagalog": "bago",
+    "english": "new"
+  },
+  {
+    "row": 175,
+    "sinama": "bahayu bay niyanakan",
+    "cebuano": "bag-ong gi-anak",
+    "tagalog": "bagong silang",
+    "english": "newborn"
+  },
+  {
+    "row": 177,
+    "sinama": "baile",
+    "cebuano": "bayle",
+    "tagalog": "mabagal na sayaw",
+    "english": "slow dance"
+  },
+  {
+    "row": 200,
+    "sinama": "bay pinahilling",
+    "cebuano": "pag-ingon",
+    "tagalog": "pagsabi",
+    "english": "to say"
+  },
+  {
+    "row": 201,
+    "sinama": "bayhu",
+    "cebuano": "nawong",
+    "tagalog": "mukha",
+    "english": "face"
+  },
+  {
+    "row": 206,
+    "sinama": "bihing bowa'",
+    "cebuano": "wa-et",
+    "tagalog": "labi",
+    "english": "lips"
+  },
+  {
+    "row": 327,
+    "sinama": "hella",
+    "cebuano": "bana",
+    "tagalog": "asawa na lalaki",
+    "english": "husband"
+  },
+  {
+    "row": 328,
+    "sinama": "henda",
+    "cebuano": "asawa",
+    "tagalog": "asawa na babae",
+    "english": "wife"
+  },
+  {
+    "row": 336,
+    "sinama": "igal",
+    "cebuano": "sayaw",
+    "tagalog": "tradisyonal na sayaw",
+    "english": "traditional dance"
+  },
+  {
+    "row": 345,
+    "sinama": "ipal denda",
+    "cebuano": "bayaw nga babaye",
+    "tagalog": "hipag na babae",
+    "english": "sister-in-law"
+  },
+  {
+    "row": 346,
+    "sinama": "ipal l'lla",
+    "cebuano": "bayaw nga laki",
+    "tagalog": "manugang",
+    "english": "in-law child"
+  },
+  {
+    "row": 374,
+    "sinama": "kakusugan",
+    "cebuano": "kakusogan",
+    "tagalog": "pinakamalakas",
+    "english": "very strong"
+  },
+  {
+    "row": 395,
+    "sinama": "kapanyapan ku",
+    "cebuano": "akong mga butang",
+    "tagalog": "ang aking mga gamit",
+    "english": "my things"
+  },
+  {
+    "row": 410,
+    "sinama": "kayu",
+    "cebuano": "kahoy",
+    "tagalog": "kahoy",
+    "english": "wood"
+  },
+  {
+    "row": 414,
+    "sinama": "kepet",
+    "cebuano": "ilok",
+    "tagalog": "kilikili",
+    "english": "armpit"
+  },
+  {
+    "row": 416,
+    "sinama": "kidjut kuhibal",
+    "cebuano": "pandiwa",
+    "tagalog": "pandiwa",
+    "english": "verb"
+  },
+  {
+    "row": 428,
+    "sinama": "kissa",
+    "cebuano": "sugilanon",
+    "tagalog": "kuwento",
+    "english": "story"
+  },
+  {
+    "row": 430,
+    "sinama": "klinik",
+    "cebuano": "klinik",
+    "tagalog": "klinika",
+    "english": "clinic"
+  },
+  {
+    "row": 441,
+    "sinama": "kulang laha keyat",
+    "cebuano": "anemia",
+    "tagalog": "kulang sa dugo",
+    "english": "anemia"
+  },
+  {
+    "row": 443,
+    "sinama": "kulis",
+    "cebuano": "linya sa palad",
+    "tagalog": "guhit ng palad",
+    "english": "palm lines"
+  },
+  {
+    "row": 464,
+    "sinama": "langit",
+    "cebuano": "langit",
+    "tagalog": "langit",
+    "english": "sky"
+  },
+  {
+    "row": 479,
+    "sinama": "lindu'",
+    "cebuano": "buna",
+    "tagalog": "bumbunan",
+    "english": "fontanelle"
+  },
+  {
+    "row": 496,
+    "sinama": "ma gimba",
+    "cebuano": "kalasangan",
+    "tagalog": "kagubatan",
+    "english": "forest"
+  },
+  {
+    "row": 500,
+    "sinama": "mag are'-are'",
+    "cebuano": "magdekorasyon",
+    "tagalog": "magdekorasyon",
+    "english": "decorate"
+  },
+  {
+    "row": 504,
+    "sinama": "magbono'",
+    "cebuano": "makig-away",
+    "tagalog": "makipag- away",
+    "english": "fight"
+  },
+  {
+    "row": 519,
+    "sinama": "magkalang kita maghibal",
+    "cebuano": "kantang aksyon",
+    "tagalog": "kantang may galaw",
+    "english": "action song"
+  },
+  {
+    "row": 524,
+    "sinama": "maglaksu-laksu mag-itung",
+    "cebuano": "paglabay-labay sa ihap",
+    "tagalog": "pagtalon ng bilang",
+    "english": "skip counting"
+  },
+  {
+    "row": 529,
+    "sinama": "magnapas paluwas",
+    "cebuano": "ginhawa gawas",
+    "tagalog": "pagbuga ng hininga",
+    "english": "exhale"
+  },
+  {
+    "row": 546,
+    "sinama": "magtenes",
+    "cebuano": "mokanta og traditional na kanta",
+    "tagalog": "kumanta ng katutubong awit",
+    "english": "traditional song"
+  },
+  {
+    "row": 578,
+    "sinama": "mbal atuas kok na",
+    "cebuano": "pagpasunod",
+    "tagalog": "pagpapasunod",
+    "english": "obedience"
+  },
+  {
+    "row": 588,
+    "sinama": "mimbukutan",
+    "cebuano": "likod",
+    "tagalog": "likod",
+    "english": "back"
+  },
+  {
+    "row": 592,
+    "sinama": "misan",
+    "cebuano": "bisag sani",
+    "tagalog": "kahit ito",
+    "english": "whatever"
+  },
+  {
+    "row": 632,
+    "sinama": "padduman",
+    "cebuano": "tultol",
+    "tagalog": "direksiyon",
+    "english": "direction"
+  },
+  {
+    "row": 637,
+    "sinama": "pagkakan",
+    "cebuano": "pagkaon",
+    "tagalog": "pangunahing pagkain",
+    "english": "staple food"
+  },
+  {
+    "row": 673,
+    "sinama": "panagnaan",
+    "cebuano": "pagsugod",
+    "tagalog": "simula",
+    "english": "beginning"
+  },
+  {
+    "row": 682,
+    "sinama": "pangilahan",
+    "cebuano": "simbolo",
+    "tagalog": "simbolo",
+    "english": "peso"
+  },
+  {
+    "row": 720,
+    "sinama": "pinagtandi",
+    "cebuano": "pinagtandi",
+    "tagalog": "pinagkukumpara",
+    "english": "compared"
+  },
+  {
+    "row": 847,
+    "sinama": "tarasul",
+    "cebuano": "balak",
+    "tagalog": "balagtasan",
+    "english": "declamation"
+  },
+  {
+    "row": 858,
+    "sinama": "timan",
+    "cebuano": "labog",
+    "tagalog": "ihagis",
+    "english": "throw"
+  },
+  {
+    "row": 865,
+    "sinama": "t'llumpu",
+    "cebuano": "trenta",
+    "tagalog": "tatlumpu",
+    "english": "thirty"
+  },
+  {
+    "row": 876,
+    "sinama": "toongan-toongan",
+    "cebuano": "matinud-anon",
+    "tagalog": "matapat",
+    "english": "honest"
+  },
+  {
+    "row": 879,
+    "sinama": "tuktuk",
+    "cebuano": "agtang",
+    "tagalog": "noo",
+    "english": "forehead"
+  },
+  {
+    "row": 909,
+    "sinama": "ya ilu",
+    "cebuano": "kana",
+    "tagalog": "iyan 'yon",
+    "english": "that"
+  },
+  {
+    "row": 912,
+    "sinama": "yahe'",
+    "cebuano": "kadto",
+    "tagalog": "iyon 'yun",
+    "english": "those"
+  }
+]

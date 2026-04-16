@@ -40,6 +40,10 @@ dependencies:
   permission_handler: ^11.3.1
   path_provider: ^2.1.1
   http: ^1.1.0
+  tflite_flutter: ^0.12.1
+  record: ^6.2.0
+  fftea: ^1.0.0
+  audioplayers: ^6.1.0
 
 dev_dependencies:
   flutter_test:
@@ -51,6 +55,13 @@ dev_dependencies:
   # package. See that file for information about deactivating specific lint
   # rules and activating additional ones.
   flutter_lints: ^5.0.0
+  flutter_launcher_icons: ^0.14.3
+
+flutter_icons:
+  android: true
+  ios: false
+  image_path: "assets/images/logo.png"
+  remove_alpha_ios: true
 
 # For information on the generic Dart part of this file, see the
 # following page: https://dart.dev/tools/pub/pubspec
@@ -66,6 +77,19 @@ flutter:
   # To add assets to your application, add an assets section, like this:
   assets:
     - assets/images/logo.png
+    - assets/models/cebuano_speech_model.tflite
+    - assets/models/labels.txt
+    # Vosk speech recognition models for Tagalog and English
+    - assets/models/vosk-model-tl-ph-generic-0.6/
+    - assets/models/vosk-model-small-en-us-0.15/
+    # Sinama recorded audio files for text-to-speech
+    - assets/samaRecords/
+    # Cebuano recorded audio files for text-to-speech
+    - assets/cebuRecords/
+    # Help/tutorial screenshots
+    - assets/images/wordswithtext/
+    - assets/images/wordswithspeech/
+    - assets/images/navigation/
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images

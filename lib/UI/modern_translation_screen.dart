@@ -26,7 +26,8 @@ class ModernTranslationScreen extends StatefulWidget {
       _ModernTranslationScreenState();
 }
 
-class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
+class _ModernTranslationScreenState extends State<ModernTranslationScreen>
+    with SingleTickerProviderStateMixin {
   final TextEditingController _leftController = TextEditingController();
   final TextEditingController _rightController = TextEditingController();
   final WordRepository _repository = WordRepository();
@@ -34,16 +35,22 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
   late final SuggestionService _suggestionService;
   final FocusNode _leftFocusNode = FocusNode();
 
+  late final AnimationController _micWaveController;
+  late final Animation<double> _micWaveScale;
+
   // Explicit state variables for FROM and TO languages
   String _fromLanguage = 'SINAMA';
   String _toLanguage = 'CEBUANO';
   bool _isTranslating = false;
   bool _isListening = false;
+  bool _isProcessing = false; // true while TFLite runs or model loads
   bool _showFromLanguageMenu = false;
   bool _showToLanguageMenu = false;
   bool _isInputFavorite = false;
   bool _isOutputFavorite = false;
   String _lastTranslatedWord = ''; // Track last translated word
+  List<String> _translatedResults = [];
+  Map<String, bool> _outputFavorites = {};
 
   // Suggestion state
   List<String> _suggestions = [];
@@ -62,11 +69,61 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
   String get _leftLanguage => _fromLanguage;
   String get _rightLanguage => _toLanguage;
 
+  String _cleanTranslationLine(String line) {
+    return line.replaceFirst(RegExp(r'^\s*[•\-]\s*'), '').trim();
+  }
+
+  List<String> _parseTranslations(String rawText) {
+    if (rawText.trim().isEmpty) {
+      return [];
+    }
+
+    final seen = <String>{};
+    final results = <String>[];
+
+    for (final line in rawText.split('\n')) {
+      final cleaned = _cleanTranslationLine(line);
+      if (cleaned.isEmpty) continue;
+
+      final key = cleaned.toLowerCase();
+      if (seen.add(key)) {
+        results.add(cleaned);
+      }
+    }
+
+    return results;
+  }
+
+  String get _primaryOutputWord {
+    if (_translatedResults.isNotEmpty) {
+      return _translatedResults.first;
+    }
+
+    return _cleanTranslationLine(_outputController.text);
+  }
+
+  String get _serializedTranslations {
+    if (_translatedResults.isEmpty) {
+      return _outputController.text.trim();
+    }
+
+    return _translatedResults.join('\n');
+  }
+
+  String _favoriteKeyForWord(String word) => word.trim().toLowerCase();
+
   @override
   void initState() {
     super.initState();
     _suggestionService = SuggestionService(_repository);
     _speechService.initializeTts();
+    _micWaveController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 900),
+    );
+    _micWaveScale = Tween<double>(begin: 0.85, end: 1.3).animate(
+      CurvedAnimation(parent: _micWaveController, curve: Curves.easeInOut),
+    );
 
     // Initialize with favorite/history data if provided
     if (widget.initialWord != null) {
@@ -84,6 +141,7 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
 
       if (widget.initialTranslation != null) {
         _outputController.text = widget.initialTranslation!;
+        _translatedResults = _parseTranslations(widget.initialTranslation!);
         _lastTranslatedWord = widget.initialWord!;
         // Check favorite states for initial data
         Future.delayed(const Duration(milliseconds: 100), () {
@@ -130,6 +188,7 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
       setState(() {
         _isInputFavorite = false;
         _isOutputFavorite = false;
+        _outputFavorites = {};
       });
     }
 
@@ -140,6 +199,8 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
         _isOutputFavorite = false;
         _lastTranslatedWord = '';
         _outputController.clear();
+        _translatedResults = [];
+        _outputFavorites = {};
         _suggestions = [];
         _showSuggestions = false;
       });
@@ -186,6 +247,7 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
 
   @override
   void dispose() {
+    _micWaveController.dispose();
     _leftController.dispose();
     _rightController.dispose();
     _leftFocusNode.dispose();
@@ -212,9 +274,13 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
 
       if (mounted) {
         setState(() {
-          targetController.text = translations.isNotEmpty
-              ? translations.first
-              : 'No translation found';
+          _translatedResults = translations;
+          _outputFavorites = {};
+          if (translations.isEmpty) {
+            targetController.clear();
+          } else {
+            targetController.text = translations.first;
+          }
           _isTranslating = false;
           _lastTranslatedWord = sourceController.text
               .trim(); // Track translated word
@@ -270,6 +336,8 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
       // After language swap, _inputController and _outputController point to different controllers
       _inputController.text = tempOutputText;
       _outputController.text = tempInputText;
+      _translatedResults = [];
+      _outputFavorites = {};
 
       // Close any open language menus
       _showFromLanguageMenu = false;
@@ -291,27 +359,41 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
 
   /// Check if current input and output words are favorited
   Future<void> _checkFavoriteStates() async {
-    if (_inputController.text.isNotEmpty && _outputController.text.isNotEmpty) {
+    final primaryOutput = _primaryOutputWord;
+
+    if (_inputController.text.isNotEmpty && primaryOutput.isNotEmpty) {
       final isInputFav = await _repository.isFavorite(
         _inputController.text.trim(),
         _fromLanguage,
       );
-      final isOutputFav = await _repository.isFavorite(
-        _outputController.text.trim(),
-        _toLanguage,
+      final outputWords = _translatedResults.isNotEmpty
+          ? _translatedResults
+          : [primaryOutput];
+      final favoriteChecks = await Future.wait(
+        outputWords.map((word) => _repository.isFavorite(word, _toLanguage)),
       );
+
+      final outputFavorites = <String, bool>{};
+      for (int index = 0; index < outputWords.length; index++) {
+        outputFavorites[_favoriteKeyForWord(outputWords[index])] =
+            favoriteChecks[index];
+      }
+
+      final isOutputFav =
+          outputFavorites[_favoriteKeyForWord(primaryOutput)] ?? false;
 
       if (mounted) {
         setState(() {
           _isInputFavorite = isInputFav;
           _isOutputFavorite = isOutputFav;
+          _outputFavorites = outputFavorites;
         });
       }
     }
   }
 
   Future<void> _toggleInputFavorite() async {
-    if (_inputController.text.isEmpty || _outputController.text.isEmpty) {
+    if (_inputController.text.isEmpty || _primaryOutputWord.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please translate a word first')),
       );
@@ -331,7 +413,7 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
         await _repository.addFavorite(
           word: _inputController.text,
           language: _fromLanguage,
-          translation: _outputController.text,
+          translation: _serializedTranslations,
           translationLanguage: _toLanguage,
         );
         if (mounted) {
@@ -350,8 +432,14 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
     }
   }
 
-  Future<void> _toggleOutputFavorite() async {
-    if (_inputController.text.isEmpty || _outputController.text.isEmpty) {
+  Future<void> _toggleOutputFavorite([String? outputWord]) async {
+    final primaryOutput = outputWord ?? _primaryOutputWord;
+    final favoriteKey = _favoriteKeyForWord(primaryOutput);
+    final isCurrentlyFavorite =
+        _outputFavorites[favoriteKey] ??
+        (outputWord == null ? _isOutputFavorite : false);
+
+    if (_inputController.text.isEmpty || primaryOutput.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Please translate a word first')),
       );
@@ -359,23 +447,33 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
     }
 
     try {
-      if (_isOutputFavorite) {
-        await _repository.removeFavorite(_outputController.text, _toLanguage);
+      if (isCurrentlyFavorite) {
+        await _repository.removeFavorite(primaryOutput, _toLanguage);
         if (mounted) {
-          setState(() => _isOutputFavorite = false);
+          setState(() {
+            _outputFavorites = {..._outputFavorites, favoriteKey: false};
+            if (primaryOutput == _primaryOutputWord) {
+              _isOutputFavorite = false;
+            }
+          });
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(content: Text('Removed from favorites')),
           );
         }
       } else {
         await _repository.addFavorite(
-          word: _outputController.text,
+          word: primaryOutput,
           language: _toLanguage,
           translation: _inputController.text,
           translationLanguage: _fromLanguage,
         );
         if (mounted) {
-          setState(() => _isOutputFavorite = true);
+          setState(() {
+            _outputFavorites = {..._outputFavorites, favoriteKey: true};
+            if (primaryOutput == _primaryOutputWord) {
+              _isOutputFavorite = true;
+            }
+          });
           ScaffoldMessenger.of(
             context,
           ).showSnackBar(const SnackBar(content: Text('Added to favorites')));
@@ -390,33 +488,242 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
     }
   }
 
-  Future<void> _startListening() async {
-    final available = await _speechService.isAvailable();
-    if (!available) {
+  // Start/Stop listening with single tap (Google Translate style)
+  Future<void> _toggleListening() async {
+    print('🎤 Toggle listening called. Current language: $_fromLanguage');
+
+    // Check if FROM language supports speech recognition
+    if (_fromLanguage != 'CEBUANO' &&
+        _fromLanguage != 'TAGALOG' &&
+        _fromLanguage != 'ENGLISH') {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Speech recognition not available')),
+          SnackBar(
+            content: Text(
+              'Speech recognition only works for Cebuano, Tagalog, and English. '
+              'Current input: $_fromLanguage.',
+            ),
+            duration: const Duration(seconds: 3),
+          ),
         );
       }
       return;
     }
 
-    // Get the source controller based on current position
-    final sourceController = _inputController;
+    // If already listening, stop manually
+    if (_isListening) {
+      print('🎤 Already listening, stopping...');
+      await _stopListeningOnRelease();
+      return;
+    }
 
-    setState(() => _isListening = true);
-    await _speechService.startListening(
-      language: _fromLanguage,
-      onResult: (result) {
+    // Initialize Vosk for Tagalog/English first
+    if (_fromLanguage == 'TAGALOG' || _fromLanguage == 'ENGLISH') {
+      print('🔧 Initializing Vosk for $_fromLanguage...');
+      final voskInit = await _speechService.initializeVosk(_fromLanguage);
+      if (!voskInit) {
+        print('❌ Vosk initialization failed!');
         if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Failed to initialize $_fromLanguage speech recognition. '
+                'Check if model files exist.',
+              ),
+              duration: const Duration(seconds: 4),
+              backgroundColor: Colors.red.shade700,
+            ),
+          );
+        }
+        return;
+      }
+      print('✅ Vosk initialized successfully');
+    } else if (_fromLanguage == 'CEBUANO') {
+      print('🔧 Initializing Cebuano offline model...');
+      // Show spinner on mic button while the TFLite model is loading.
+      if (mounted) setState(() => _isProcessing = true);
+      final cebuanoInit = await _speechService.initializeCebuanoSpeech();
+      if (mounted) setState(() => _isProcessing = false);
+      if (!cebuanoInit) {
+        print('❌ Cebuano model initialization failed!');
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text(
+                'Failed to load Cebuano speech model. '
+                'Please restart the app.',
+              ),
+              duration: Duration(seconds: 4),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+        return;
+      }
+      print('✅ Cebuano model initialized successfully');
+    }
+
+    // Check if speech service is available
+    final available = await _speechService.isAvailable();
+    if (!available) {
+      print('❌ Speech service not available');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Speech recognition not available. Initializing...'),
+          ),
+        );
+      }
+      return;
+    }
+
+    print('✅ Speech service available, starting listening...');
+
+    // Start listening
+    _setListeningState(true);
+    print('🎤 Calling speechService.startListening...');
+
+    try {
+      await _speechService.startListening(
+        language: _fromLanguage,
+        onRecordingStopped: _fromLanguage == 'CEBUANO'
+            ? () {
+                // Recording finished; TFLite is now running.
+                // Switch mic button from "recording" animation to spinner.
+                if (mounted) {
+                  setState(() {
+                    _isListening = false;
+                    _isProcessing = true;
+                  });
+                  _micWaveController.stop();
+                  _micWaveController.reset();
+                }
+              }
+            : null,
+        onResult: (result) async {
+          print('✅ Got result: $result');
+          if (mounted) {
+            // Resolve STT output to the nearest dictionary word.
+            final exactWord = await _repository.resolveSttWord(
+              result,
+              _fromLanguage,
+            );
+
+            if (exactWord == null) {
+              print('⚠️ Word not found in dictionary: $result');
+              _setListeningState(false);
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text(
+                    'Word "$result" not found in $_fromLanguage dictionary. '
+                    'Please try another word.',
+                  ),
+                  duration: const Duration(seconds: 3),
+                  backgroundColor: Colors.orange.shade700,
+                ),
+              );
+              return;
+            }
+
+            setState(() {
+              _inputController.text = exactWord;
+            });
+            _setListeningState(false);
+            _translateText();
+          }
+        },
+        onError: () {
+          print('❌ Error from speech service');
+          if (mounted) {
+            _setListeningState(false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Failed to recognize $_fromLanguage speech. '
+                  'Make sure microphone permission is granted.',
+                ),
+                duration: const Duration(seconds: 4),
+                backgroundColor: Colors.red.shade700,
+              ),
+            );
+          }
+        },
+      );
+    } catch (e) {
+      print('❌ Exception starting listening: $e');
+      _setListeningState(false);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            duration: const Duration(seconds: 4),
+            backgroundColor: Colors.red.shade700,
+          ),
+        );
+      }
+    }
+  }
+
+  // Stop listening when mic is tapped while active
+  Future<void> _stopListeningOnRelease() async {
+    if (!_isListening) return;
+
+    await _speechService.stopListening(
+      onResult: (result) async {
+        if (mounted) {
+          // Resolve STT output to the nearest dictionary word.
+          final exactWord = await _repository.resolveSttWord(
+            result,
+            _fromLanguage,
+          );
+
+          if (exactWord == null) {
+            _setListeningState(false);
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  'Word "$result" not found in $_fromLanguage dictionary. '
+                  'Please try another word.',
+                ),
+                duration: const Duration(seconds: 3),
+              ),
+            );
+            return;
+          }
+
           setState(() {
-            sourceController.text = result;
-            _isListening = false;
+            _inputController.text = exactWord;
           });
+          _setListeningState(false);
           _translateText();
         }
       },
+      onError: () {
+        if (mounted) {
+          _setListeningState(false);
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Failed to recognize speech. Please try again.'),
+            ),
+          );
+        }
+      },
     );
+  }
+
+  void _setListeningState(bool listening) {
+    if (!mounted) return;
+    setState(() {
+      _isListening = listening;
+      // Stopping always clears the processing indicator as well.
+      if (!listening) _isProcessing = false;
+    });
+    if (listening) {
+      _micWaveController.repeat(reverse: true);
+    } else {
+      _micWaveController.stop();
+      _micWaveController.reset();
+    }
   }
 
   @override
@@ -446,7 +753,7 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
             onPressed: () => Navigator.pop(context, true),
           ),
           title: const Text(
-            'Translate',
+            'Translator',
             style: TextStyle(
               color: AppColors.white,
               fontSize: 20,
@@ -617,15 +924,12 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
                                   ),
                                   onPressed: _toggleInputFavorite,
                                 ),
-                                suffixIcon: IconButton(
-                                  icon: Icon(
-                                    _isListening ? Icons.mic : Icons.mic_none,
-                                    color: _isListening
-                                        ? AppColors.accentMutedGold
-                                        : Colors.grey.shade600,
-                                  ),
-                                  onPressed: _startListening,
-                                ),
+                                suffixIcon:
+                                    (_fromLanguage == 'CEBUANO' ||
+                                        _fromLanguage == 'TAGALOG' ||
+                                        _fromLanguage == 'ENGLISH')
+                                    ? _buildMicButton()
+                                    : null,
                               ),
                               // Suggestions dropdown
                               if (_showSuggestions && _suggestions.isNotEmpty)
@@ -635,38 +939,7 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
                         ],
                       ),
                       const SizedBox(height: 16),
-                      // TO output field (always read-only with translation)
-                      _buildInputField(
-                        controller: _outputController,
-                        readOnly: true,
-                        hintText: 'Translation appears here...',
-                        maxLines: 3,
-                        prefixIcon: IconButton(
-                          icon: Icon(
-                            _isOutputFavorite
-                                ? Icons.favorite
-                                : Icons.favorite_border,
-                            color: _isOutputFavorite
-                                ? AppColors.accentMutedGold
-                                : Colors.grey.shade400,
-                          ),
-                          onPressed: _toggleOutputFavorite,
-                        ),
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            Icons.volume_up,
-                            color: Colors.grey.shade600,
-                          ),
-                          onPressed: _outputController.text.isNotEmpty
-                              ? () async {
-                                  await _speechService.speak(
-                                    _outputController.text,
-                                    language: _toLanguage,
-                                  );
-                                }
-                              : null,
-                        ),
-                      ),
+                      _buildTranslationResults(),
                     ],
                   ),
                 ),
@@ -845,6 +1118,159 @@ class _ModernTranslationScreenState extends State<ModernTranslationScreen> {
           fontSize: 15,
           color: AppColors.textCharcoalGray,
           fontWeight: FontWeight.w500,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTranslationResults() {
+    if (_isTranslating) {
+      return _buildInputField(
+        controller: _outputController,
+        readOnly: true,
+        hintText: 'Translating...',
+        maxLines: 2,
+      );
+    }
+
+    if (_translatedResults.isEmpty) {
+      return _buildInputField(
+        controller: _outputController,
+        readOnly: true,
+        hintText: 'Translation appears here...',
+        maxLines: 2,
+      );
+    }
+
+    return Column(
+      children: [
+        for (int index = 0; index < _translatedResults.length; index++)
+          Padding(
+            padding: EdgeInsets.only(
+              bottom: index == _translatedResults.length - 1 ? 0 : 12,
+            ),
+            child: _buildTranslationResultCard(
+              word: _translatedResults[index],
+              isPrimary: index == 0,
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildTranslationResultCard({
+    required String word,
+    required bool isPrimary,
+  }) {
+    final isFavorite =
+        _outputFavorites[_favoriteKeyForWord(word)] ??
+        (isPrimary ? _isOutputFavorite : false);
+
+    return Container(
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.shadowColor,
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+        decoration: BoxDecoration(
+          color: AppColors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: Colors.grey.shade300, width: 1.5),
+        ),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 44,
+              child: IconButton(
+                icon: Icon(
+                  isFavorite ? Icons.favorite : Icons.favorite_border,
+                  color: isFavorite
+                      ? AppColors.accentMutedGold
+                      : Colors.grey.shade400,
+                ),
+                onPressed: () => _toggleOutputFavorite(word),
+              ),
+            ),
+            Expanded(
+              child: Text(
+                word,
+                style: const TextStyle(
+                  fontSize: 15,
+                  color: AppColors.textCharcoalGray,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+            IconButton(
+              icon: Icon(Icons.volume_up, color: Colors.grey.shade600),
+              onPressed: () async {
+                await _speechService.speak(word, language: _toLanguage);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMicButton() {
+    // While the model is loading (first tap) or TFLite is running: show spinner.
+    if (_isProcessing) {
+      return IconButton(
+        onPressed: null, // disabled while processing
+        tooltip: 'Processing…',
+        icon: const SizedBox(
+          width: 22,
+          height: 22,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    }
+
+    return IconButton(
+      onPressed: _toggleListening,
+      tooltip: _isListening
+          ? 'Tap to stop'
+          : 'Tap to speak ${_fromLanguage.toLowerCase()}',
+      icon: SizedBox(
+        width: 34,
+        height: 34,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            if (_isListening)
+              AnimatedBuilder(
+                animation: _micWaveScale,
+                builder: (context, child) {
+                  return Transform.scale(
+                    scale: _micWaveScale.value,
+                    child: child,
+                  );
+                },
+                child: Container(
+                  width: 26,
+                  height: 26,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.red.withOpacity(0.20),
+                  ),
+                ),
+              ),
+            Icon(
+              _isListening ? Icons.mic : Icons.mic_none,
+              color: _isListening
+                  ? Colors.red.shade600
+                  : AppColors.primaryForestGreen,
+            ),
+          ],
         ),
       ),
     );

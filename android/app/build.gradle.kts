@@ -31,14 +31,40 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Disable minification for debug builds
+            isMinifyEnabled = false
+            isShrinkResources = false
+        }
         release {
             // TODO: Add your own signing config for the release build.
             // Signing with the debug keys for now, so `flutter run --release` works.
             signingConfig = signingConfigs.getByName("debug")
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            isMinifyEnabled = true
+            isShrinkResources = true
         }
+    }
+
+    sourceSets {
+        getByName("main") {
+            assets.srcDirs("src/main/assets")
+        }
+    }
+
+    // Prevent .tflite model files from being compressed in the APK.
+    // TFLite needs to memory-map the model file; compression breaks that.
+    androidResources {
+        noCompress += listOf("tflite", "bin")
     }
 }
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation(files("libs/vosk-android-0.3.32.aar"))
+    implementation("com.squareup.okhttp3:okhttp:4.9.0")
+    implementation("net.java.dev.jna:jna:5.8.0@aar")
 }

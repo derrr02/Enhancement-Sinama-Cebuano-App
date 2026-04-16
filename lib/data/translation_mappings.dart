@@ -1,4 +1,4 @@
-﻿// Translation mappings from Excel file
+// Translation mappings from Excel file
 // Format: sinama_id -> { tagalog_ids: [...], english_ids: [...] }
 // Direct ID mapping: Tagalog and English IDs match Sinama IDs (1-913)
 
@@ -369,7 +369,7 @@ const Map<int, Map<String, List<int>>> sinamaTranslationMappings = {
   },
   92: {
     'tagalog': [92],
-    'english': [],
+    'english': [92],
   },
   93: {
     'tagalog': [93],

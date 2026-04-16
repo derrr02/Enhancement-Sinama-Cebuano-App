@@ -39,15 +39,21 @@ class WordDatabase {
       try {
         final db = await openDatabase(
           path,
-          version: 5,
+          version: 11,
           onCreate: _createDB,
           onUpgrade: (db, oldVersion, newVersion) async {
             try {
               if (oldVersion < 4) {
                 // Drop existing tables and recreate with new data
-                await db.execute('DROP TABLE IF EXISTS sinama_cebuano_translations');
-                await db.execute('DROP TABLE IF EXISTS sinama_tagalog_translations');
-                await db.execute('DROP TABLE IF EXISTS sinama_english_translations');
+                await db.execute(
+                  'DROP TABLE IF EXISTS sinama_cebuano_translations',
+                );
+                await db.execute(
+                  'DROP TABLE IF EXISTS sinama_tagalog_translations',
+                );
+                await db.execute(
+                  'DROP TABLE IF EXISTS sinama_english_translations',
+                );
                 await db.execute('DROP TABLE IF EXISTS sinama_words');
                 await db.execute('DROP TABLE IF EXISTS cebuano_words');
                 await db.execute('DROP TABLE IF EXISTS tagalog_words');
@@ -76,8 +82,98 @@ class WordDatabase {
                     created_at INTEGER NOT NULL
                   )
                 ''');
-                await db.execute('CREATE INDEX IF NOT EXISTS idx_favorites_word ON favorites(word)');
-                await db.execute('CREATE INDEX IF NOT EXISTS idx_recent_created ON recent_searches(created_at)');
+                await db.execute(
+                  'CREATE INDEX IF NOT EXISTS idx_favorites_word ON favorites(word)',
+                );
+                await db.execute(
+                  'CREATE INDEX IF NOT EXISTS idx_recent_created ON recent_searches(created_at)',
+                );
+              }
+              if (oldVersion < 6) {
+                // Refresh Sinama audio paths so prerecorded asset playback works.
+                final sinamaBatch = db.batch();
+                for (final entry in sinamaSeedEntries) {
+                  sinamaBatch.insert('sinama_words', {
+                    'id': entry.falsiID,
+                    'word': entry.word,
+                    'audio_path': entry.vLocation,
+                  }, conflictAlgorithm: ConflictAlgorithm.replace);
+                }
+                await sinamaBatch.commit(noResult: true);
+                print('Upgraded to v6: refreshed Sinama words and audio paths');
+              }
+              if (oldVersion < 7) {
+                // Updated word data from Excel - reseed all languages
+                print('Upgrading to v7: reseeding all word data...');
+
+                // Clear existing word data and translations
+                await db.execute('DELETE FROM sinama_cebuano_translations');
+                await db.execute('DELETE FROM sinama_tagalog_translations');
+                await db.execute('DELETE FROM sinama_english_translations');
+                await db.execute('DELETE FROM sinama_words');
+                await db.execute('DELETE FROM cebuano_words');
+                await db.execute('DELETE FROM tagalog_words');
+                await db.execute('DELETE FROM english_words');
+
+                // Reseed with updated data
+                await _seedAllLanguages(db);
+                print(
+                  'Upgraded to v7: all word data refreshed from updated Excel source',
+                );
+              }
+              if (oldVersion < 8) {
+                // Refresh English words so seed text edits are applied.
+                final englishBatch = db.batch();
+                englishSeedMap.forEach((id, word) {
+                  englishBatch.insert('english_words', {
+                    'id': id,
+                    'word': word,
+                  }, conflictAlgorithm: ConflictAlgorithm.replace);
+                });
+                await englishBatch.commit(noResult: true);
+                print('Upgraded to v8: refreshed English words from seed data');
+              }
+              if (oldVersion < 9) {
+                // Refresh Tagalog words so seed text edits are applied.
+                final tagalogBatch = db.batch();
+                tagalogSeedMap.forEach((id, word) {
+                  tagalogBatch.insert('tagalog_words', {
+                    'id': id,
+                    'word': word,
+                  }, conflictAlgorithm: ConflictAlgorithm.replace);
+                });
+                await tagalogBatch.commit(noResult: true);
+                print('Upgraded to v9: refreshed Tagalog words from seed data');
+              }
+              if (oldVersion < 10) {
+                // Refresh Tagalog words again for latest seed edits.
+                final tagalogBatch = db.batch();
+                tagalogSeedMap.forEach((id, word) {
+                  tagalogBatch.insert('tagalog_words', {
+                    'id': id,
+                    'word': word,
+                  }, conflictAlgorithm: ConflictAlgorithm.replace);
+                });
+                await tagalogBatch.commit(noResult: true);
+                print(
+                  'Upgraded to v10: refreshed Tagalog words from seed data',
+                );
+              }
+              if (oldVersion < 11) {
+                // Fix Sinama audio_path values — corrected vLocation filenames
+                // (apostrophes were stored as ' but actual files use _).
+                final sinamaBatch = db.batch();
+                for (final entry in sinamaSeedEntries) {
+                  sinamaBatch.insert('sinama_words', {
+                    'id': entry.falsiID,
+                    'word': entry.word,
+                    'audio_path': entry.vLocation,
+                  }, conflictAlgorithm: ConflictAlgorithm.replace);
+                }
+                await sinamaBatch.commit(noResult: true);
+                print(
+                  'Upgraded to v11: refreshed Sinama audio paths to match actual asset filenames',
+                );
               }
             } catch (e, stackTrace) {
               print('Error during database upgrade: $e');
@@ -200,7 +296,9 @@ class WordDatabase {
 
     // Create indexes for favorites and recent
     await db.execute('CREATE INDEX idx_favorites_word ON favorites(word)');
-    await db.execute('CREATE INDEX idx_recent_created ON recent_searches(created_at)');
+    await db.execute(
+      'CREATE INDEX idx_recent_created ON recent_searches(created_at)',
+    );
 
     // Seed all language data
     await _seedAllLanguages(db);
@@ -209,16 +307,15 @@ class WordDatabase {
   Future<void> _seedAllLanguages(Database db) async {
     // Disable foreign key checks temporarily for faster insertion
     await db.execute('PRAGMA foreign_keys = OFF');
-    
+
     try {
       // Insert Cebuano words
       final cebuanoBatch = db.batch();
       cebuanoSeedMap.forEach((id, word) {
-        cebuanoBatch.insert(
-          'cebuano_words',
-          {'id': id, 'word': word},
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        cebuanoBatch.insert('cebuano_words', {
+          'id': id,
+          'word': word,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       });
       await cebuanoBatch.commit(noResult: true);
       print('Inserted ${cebuanoSeedMap.length} Cebuano words');
@@ -226,11 +323,10 @@ class WordDatabase {
       // Insert Tagalog words
       final tagalogBatch = db.batch();
       tagalogSeedMap.forEach((id, word) {
-        tagalogBatch.insert(
-          'tagalog_words',
-          {'id': id, 'word': word},
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        tagalogBatch.insert('tagalog_words', {
+          'id': id,
+          'word': word,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       });
       await tagalogBatch.commit(noResult: true);
       print('Inserted ${tagalogSeedMap.length} Tagalog words');
@@ -238,11 +334,10 @@ class WordDatabase {
       // Insert English words
       final englishBatch = db.batch();
       englishSeedMap.forEach((id, word) {
-        englishBatch.insert(
-          'english_words',
-          {'id': id, 'word': word},
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        englishBatch.insert('english_words', {
+          'id': id,
+          'word': word,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       });
       await englishBatch.commit(noResult: true);
       print('Inserted ${englishSeedMap.length} English words');
@@ -250,15 +345,11 @@ class WordDatabase {
       // Insert Sinama words
       final sinamaBatch = db.batch();
       for (final entry in sinamaSeedEntries) {
-        sinamaBatch.insert(
-          'sinama_words',
-          {
-            'id': entry.falsiID,
-            'word': entry.word,
-            'audio_path': entry.vLocation,
-          },
-          conflictAlgorithm: ConflictAlgorithm.replace,
-        );
+        sinamaBatch.insert('sinama_words', {
+          'id': entry.falsiID,
+          'word': entry.word,
+          'audio_path': entry.vLocation,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
       }
       await sinamaBatch.commit(noResult: true);
       print('Inserted ${sinamaSeedEntries.length} Sinama words');
@@ -271,17 +362,16 @@ class WordDatabase {
           if (!cebuanoSeedMap.containsKey(cebuanoId)) continue;
           cebuanoTranslationBatch.insert(
             'sinama_cebuano_translations',
-            {
-              'sinama_id': entry.falsiID,
-              'cebuano_id': cebuanoId,
-            },
+            {'sinama_id': entry.falsiID, 'cebuano_id': cebuanoId},
             conflictAlgorithm: ConflictAlgorithm.replace,
           );
           cebuanoTranslationCount++;
         }
       }
       await cebuanoTranslationBatch.commit(noResult: true);
-      print('Inserted $cebuanoTranslationCount Sinama->Cebuano translation mappings');
+      print(
+        'Inserted $cebuanoTranslationCount Sinama->Cebuano translation mappings',
+      );
 
       // Insert Sinama to Tagalog translation mappings
       final tagalogTranslationBatch = db.batch();
@@ -292,10 +382,7 @@ class WordDatabase {
             if (!tagalogSeedMap.containsKey(tagalogId)) continue;
             tagalogTranslationBatch.insert(
               'sinama_tagalog_translations',
-              {
-                'sinama_id': sinamaId,
-                'tagalog_id': tagalogId,
-              },
+              {'sinama_id': sinamaId, 'tagalog_id': tagalogId},
               conflictAlgorithm: ConflictAlgorithm.replace,
             );
             tagalogTranslationCount++;
@@ -303,7 +390,9 @@ class WordDatabase {
         }
       });
       await tagalogTranslationBatch.commit(noResult: true);
-      print('Inserted $tagalogTranslationCount Sinama->Tagalog translation mappings');
+      print(
+        'Inserted $tagalogTranslationCount Sinama->Tagalog translation mappings',
+      );
 
       // Insert Sinama to English translation mappings
       final englishTranslationBatch = db.batch();
@@ -314,10 +403,7 @@ class WordDatabase {
             if (!englishSeedMap.containsKey(englishId)) continue;
             englishTranslationBatch.insert(
               'sinama_english_translations',
-              {
-                'sinama_id': sinamaId,
-                'english_id': englishId,
-              },
+              {'sinama_id': sinamaId, 'english_id': englishId},
               conflictAlgorithm: ConflictAlgorithm.replace,
             );
             englishTranslationCount++;
@@ -325,7 +411,9 @@ class WordDatabase {
         }
       });
       await englishTranslationBatch.commit(noResult: true);
-      print('Inserted $englishTranslationCount Sinama->English translation mappings');
+      print(
+        'Inserted $englishTranslationCount Sinama->English translation mappings',
+      );
     } catch (e, stackTrace) {
       print('Error seeding database: $e');
       print('Stack trace: $stackTrace');
@@ -340,26 +428,42 @@ class WordDatabase {
     try {
       // Check if sinama_words table exists and has any data
       try {
-        final result = await db.rawQuery('SELECT COUNT(*) as count FROM sinama_words');
+        final result = await db.rawQuery(
+          'SELECT COUNT(*) as count FROM sinama_words',
+        );
         final count = Sqflite.firstIntValue(result) ?? 0;
-        
+
         if (count == 0) {
           print('Database tables are empty. Seeding database...');
           await _seedAllLanguages(db);
           print('Database seeding completed.');
         } else {
-          print('Database already contains $count Sinama words. Skipping seed.');
+          print(
+            'Database already contains $count Sinama words. Skipping seed.',
+          );
           // Verify other tables also have data
-          final cebuanoCount = Sqflite.firstIntValue(
-            await db.rawQuery('SELECT COUNT(*) as count FROM cebuano_words')
-          ) ?? 0;
-          final tagalogCount = Sqflite.firstIntValue(
-            await db.rawQuery('SELECT COUNT(*) as count FROM tagalog_words')
-          ) ?? 0;
-          final englishCount = Sqflite.firstIntValue(
-            await db.rawQuery('SELECT COUNT(*) as count FROM english_words')
-          ) ?? 0;
-          
+          final cebuanoCount =
+              Sqflite.firstIntValue(
+                await db.rawQuery(
+                  'SELECT COUNT(*) as count FROM cebuano_words',
+                ),
+              ) ??
+              0;
+          final tagalogCount =
+              Sqflite.firstIntValue(
+                await db.rawQuery(
+                  'SELECT COUNT(*) as count FROM tagalog_words',
+                ),
+              ) ??
+              0;
+          final englishCount =
+              Sqflite.firstIntValue(
+                await db.rawQuery(
+                  'SELECT COUNT(*) as count FROM english_words',
+                ),
+              ) ??
+              0;
+
           if (cebuanoCount == 0 || tagalogCount == 0 || englishCount == 0) {
             print('Some tables are empty. Re-seeding database...');
             await _seedAllLanguages(db);
@@ -404,15 +508,15 @@ class WordDatabase {
         await _database!.close();
         _database = null;
       }
-      
+
       // Get database path
       final dbPath = await getDatabasesPath();
       final path = join(dbPath, 'words.db');
-      
+
       // Delete database file using deleteDatabase
       await deleteDatabase(path);
       print('Database deleted successfully');
-      
+
       // Reinitialize database (this will create new one and seed it)
       _database = await _initDB('words.db');
       await _ensureDatabaseSeeded(_database!);
@@ -424,4 +528,3 @@ class WordDatabase {
     }
   }
 }
-
